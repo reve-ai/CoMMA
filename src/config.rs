@@ -100,6 +100,9 @@ pub struct Config {
     // OpenTelemetry config
     pub otel_enable: bool,
     pub otel_trace_ncclop: bool,
+    // Emit per-collective GPU kernel duration (from KernelCh pTimer) so a
+    // consumer can compute true NCCL busbw. Opt-in; forces track_kernel_ch on.
+    pub otel_trace_busbw: bool,
     // opentelemetry base2 histogram parameters
     // see https://github.com/open-telemetry/opentelemetry-specification/blob/main/specification/metrics/sdk.md#base2-exponential-bucket-histogram-aggregation
     // for more detail
@@ -165,6 +168,12 @@ impl Config {
 
         field_from_env!(s, otel_enable, false);
         field_from_env!(s, otel_trace_ncclop, false);
+        field_from_env!(s, otel_trace_busbw, false);
+        // busbw needs per-collective GPU kernel time, which is captured from the
+        // KernelCh pTimer (GPU globaltimer); ensure KernelCh tracking is on.
+        if s.otel_trace_busbw {
+            s.track_kernel_ch = true;
+        }
         field_from_env!(s, otel_metrics_max_cardinality, 0);
         field_from_env!(
             s,

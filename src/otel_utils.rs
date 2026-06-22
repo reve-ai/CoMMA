@@ -313,6 +313,14 @@ fn gen_ncclop_attributes(profiler: &Profiler, op: &event::NcclOp) -> Option<Nccl
         return None;
     }
 
+    // Real per-collective GPU kernel/wire duration (the busbw numerator's
+    // denominator). Opt-in; only present when KernelCh pTimer was captured.
+    if profiler.config.otel_trace_busbw {
+        if let Some(ns) = op.gpu_kernel_duration_ns() {
+            attributes.push(KeyValue::new("nccl.kernel.duration_ns", ns as i64));
+        }
+    }
+
     Some(NcclOpAttr {
         name: name.to_string(),
         start_time,
